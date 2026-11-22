@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+<defs><linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b4a"/><stop offset="1" stop-color="#ffc46b"/></linearGradient></defs>
+<rect width="800" height="600" fill="url(#cielo)"/>
+<circle cx="560" cy="190" r="70" fill="#ffe08a"/>
+<polygon points="0,460 160,250 300,400 430,220 600,420 720,300 800,380 800,600 0,600" fill="#8a3b5c"/>
+<polygon points="0,520 120,400 260,500 400,380 560,520 700,420 800,480 800,600 0,600" fill="#5c2340"/><rect y="430" width="800" height="170" fill="#c2577a"/><rect y="440" width="800" height="6" fill="#ffffff" opacity=".3"/>
+</svg>
