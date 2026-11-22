@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Trabajo Final del Módulo 2 - Introducción a JavaScript - Diplomatura Full Stack"
+    />
+    <meta name="author" content="Enrique Alegre" />
+    <title>TP Final Módulo 2 | Enrique Alegre</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <!-- ENCABEZADO Y MENÚ DE NAVEGACIÓN -->
+    <header class="encabezado">
+      <div class="contenedor encabezado__contenido">
+        <a href="#inicio" class="logo">JS<span>Apps</span></a>
+        <nav class="navegacion" aria-label="Menú principal">
+          <ul class="navegacion__lista">
+            <li><a class="navegacion__enlace" href="#calculadora">Calculadora</a></li>
+            <li><a class="navegacion__enlace" href="#tareas">Lista de tareas</a></li>
+            <li><a class="navegacion__enlace" href="#galeria">Galería</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- PRESENTACIÓN -->
+      <section id="inicio" class="hero">
+        <div class="contenedor">
+          <h1>Trabajo Final - Módulo 2</h1>
+          <p class="hero__subtitulo">
+            Introducción a JavaScript: una aplicación web con tres funcionalidades
+            hechas con manipulación del DOM y eventos.
+          </p>
+          <p class="hero__autor">Diplomatura Full Stack · WEB0426 · Alumno: Enrique Alegre</p>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 1: CALCULADORA -->
+      <section id="calculadora" class="seccion">
+        <div class="contenedor">
+          <h2 class="seccion__titulo">Calculadora básica</h2>
+          <p class="seccion__descripcion">
+            Suma, resta, multiplicación y división. También se puede usar con el teclado.
+          </p>
+
+          <article class="calculadora" aria-label="Calculadora">
+            <div class="calculadora__pantalla">
+              <p id="operacionAnterior" class="calculadora__anterior"></p>
+              <p id="pantalla" class="calculadora__actual">0</p>
+            </div>
+
+            <div class="calculadora__teclado">
+              <button class="tecla tecla--funcion" data-accion="limpiar">C</button>
+              <button class="tecla tecla--funcion" data-accion="borrar">⌫</button>
+              <button class="tecla tecla--funcion" data-accion="signo">±</button>
+              <button class="tecla tecla--operador" data-operador="/">÷</button>
+
+              <button class="tecla" data-numero="7">7</button>
+              <button class="tecla" data-numero="8">8</button>
+              <button class="tecla" data-numero="9">9</button>
+              <button class="tecla tecla--operador" data-operador="*">×</button>
+
+              <button class="tecla" data-numero="4">4</button>
+              <button class="tecla" data-numero="5">5</button>
+              <button class="tecla" data-numero="6">6</button>
+              <button class="tecla tecla--operador" data-operador="-">−</button>
+
+              <button class="tecla" data-numero="1">1</button>
+              <button class="tecla" data-numero="2">2</button>
+              <button class="tecla" data-numero="3">3</button>
+              <button class="tecla tecla--operador" data-operador="+">+</button>
+
+              <button class="tecla tecla--doble" data-numero="0">0</button>
+              <button class="tecla" data-numero=".">.</button>
+              <button class="tecla tecla--igual" data-accion="calcular">=</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 2: LISTA DE TAREAS -->
+      <section id="tareas" class="seccion seccion--alterna">
+        <div class="contenedor">
+          <h2 class="seccion__titulo">Lista de tareas</h2>
+          <p class="seccion__descripcion">
+            Agregá, marcá como completadas y eliminá tus tareas.
+          </p>
+
+          <article class="tareas">
+            <form id="formTarea" class="tareas__form">
+              <label for="inputTarea" class="oculto">Nueva tarea</label>
+              <input
+                id="inputTarea"
+                class="tareas__input"
+                type="text"
+                placeholder="Escribí una tarea..."
+                maxlength="80"
+                autocomplete="off"
+              />
+              <button type="submit" class="boton">Agregar</button>
+            </form>
+            <p id="mensajeTarea" class="tareas__mensaje"></p>
+
+            <div class="tareas__filtros">
+              <button class="filtro filtro--activo" data-filtro="todas">Todas</button>
+              <button class="filtro" data-filtro="pendientes">Pendientes</button>
+              <button class="filtro" data-filtro="completadas">Completadas</button>
+            </div>
+
+            <ul id="listaTareas" class="tareas__lista"></ul>
+
+            <footer class="tareas__pie">
+              <p id="contadorTareas">No hay tareas cargadas</p>
+              <button id="btnLimpiarCompletadas" class="boton boton--secundario">
+                Borrar completadas
+              </button>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 3: GALERÍA DE IMÁGENES -->
+      <section id="galeria" class="seccion">
+        <div class="contenedor">
+          <h2 class="seccion__titulo">Galería de imágenes</h2>
+          <p class="seccion__descripcion">
+            Hacé clic en una miniatura para verla en tamaño completo.
+          </p>
+
+          <article class="galeria">
+            <figure class="galeria__principal">
+              <button id="btnAnterior" class="galeria__flecha galeria__flecha--izq" aria-label="Imagen anterior">‹</button>
+              <img id="imagenPrincipal" src="./img/amanecer-sierras.svg" alt="Amanecer en las sierras" />
+              <button id="btnSiguiente" class="galeria__flecha galeria__flecha--der" aria-label="Imagen siguiente">›</button>
+              <figcaption id="tituloImagen" class="galeria__titulo">Amanecer en las sierras</figcaption>
+            </figure>
+
+            <div id="miniaturas" class="galeria__miniaturas"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pie">
+      <p>Enrique Alegre · Diplomatura Full Stack · Ícaro · 2026</p>
+    </footer>
+
+    <!-- Un archivo JS por funcionalidad (cada uno con su responsabilidad) -->
+    <script src="./js/navegacion.js"></script>
+    <script src="./js/calculadora.js"></script>
+    <script src="./js/tareas.js"></script>
+    <script src="./js/galeria.js"></script>
+  </body>
+</html>
