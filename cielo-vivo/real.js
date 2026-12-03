@@ -510,16 +510,17 @@ const FUS={rel:null,absA:null,off:null};
 function rlOnOri(e,abs){
   if(e.alpha==null)return;
   if(e.webkitCompassHeading!=null){ // iOS: giroscopio + brújula con filtro lento
+    CMP.mode='ios';if(e.webkitCompassAccuracy!=null&&e.webkitCompassAccuracy>=0)CMP.acc=CMP.acc==null?e.webkitCompassAccuracy:CMP.acc*0.9+e.webkitCompassAccuracy*0.1;
     const off=norm360((360-e.webkitCompassHeading)-e.alpha);
     if(compassOff==null)compassOff=off;else{let d=((off-compassOff+540)%360)-180;compassOff=norm360(compassOff+d*0.03)}
     ori={a:(e.alpha+compassOff)*D2R,b:e.beta*D2R,g:e.gamma*D2R};return;
   }
-  if(abs){FUS.absA=e.alpha;FUS.absT=performance.now();
+  if(abs){CMP.mode='abs';FUS.absA=e.alpha;FUS.absT=performance.now();
     if(!FUS.rel||performance.now()-FUS.rel.t>600)ori={a:e.alpha*D2R,b:e.beta*D2R,g:e.gamma*D2R};return}
-  if(!hasAbs){ori={a:e.alpha*D2R,b:e.beta*D2R,g:e.gamma*D2R};return}
+  if(!hasAbs){if(CMP.mode==='?')CMP.mode='rel';ori={a:e.alpha*D2R,b:e.beta*D2R,g:e.gamma*D2R};return}
   // Android: la orientación relativa (giroscopio) es suave; la absoluta (brújula) da el norte. Se combinan.
   FUS.rel={t:performance.now()};
-  if(FUS.absA!=null){const off=norm360(FUS.absA-e.alpha);if(FUS.off==null)FUS.off=off;else{let d=((off-FUS.off+540)%360)-180;FUS.off=norm360(FUS.off+d*(Math.abs(d)>25?0.3:0.025))}}
+  if(FUS.absA!=null){const off=norm360(FUS.absA-e.alpha);if(FUS.off==null)FUS.off=off;else{let d=((off-FUS.off+540)%360)-180;if(Math.abs(Math.abs(e.beta)-90)>4){CMP.var=CMP.var*0.97+0.03*Math.min(900,d*d);CMP.acc=Math.sqrt(CMP.var)*1.2+1}FUS.off=norm360(FUS.off+d*(Math.abs(d)>25?0.3:0.025))}}
   if(FUS.off==null)return;
   ori={a:(e.alpha+FUS.off)*D2R,b:e.beta*D2R,g:e.gamma*D2R};
 }
@@ -530,7 +531,7 @@ function rlApplySensorCam(){
   screenAng=((screen.orientation&&screen.orientation.angle)!=null?screen.orientation.angle:(window.orientation||0))*D2R;
   const cs=Math.cos(screenAng),ss=Math.sin(screenAng);
   let f=[-c2[0],-c2[1],-c2[2]];let u=[ss*c0[0]+cs*c1[0],ss*c0[1]+cs*c1[1],ss*c0[2]+cs*c1[2]];
-  const o=S.azOffset*D2R,co=Math.cos(o),so=Math.sin(o);const rot=v=>[v[0]*co+v[1]*so,-v[0]*so+v[1]*co,v[2]];
+  const o=(S.azOffset+(CMP.mode==='rel'?0:CMP.decl))*D2R,co=Math.cos(o),so=Math.sin(o);const rot=v=>[v[0]*co+v[1]*so,-v[0]*so+v[1]*co,v[2]];
   f=rot(f);u=rot(u);
   // suavizado adaptativo: quieto = sin temblor; movimiento rápido = respuesta inmediata
   const now=performance.now(),dt=RL.camT?Math.min(0.1,(now-RL.camT)/1000):0.016;RL.camT=now;
@@ -543,6 +544,7 @@ function rlApplySensorCam(){
 function RLinit(){
   for(const k of ['relief','atm','twinkle','meteors','small','autoFocus'])if(S.layers[k]===undefined)S.layers[k]=true;
   if(S.layers.reliefX===undefined)S.layers.reliefX=2;
+  rlDeclUpdate();if(!LS.get('declMig',false)){if(S.azOffset){S.azOffset=norm360(S.azOffset-CMP.decl);LS.set('azOff',S.azOffset)}LS.set('declMig',true)}
   onOri=rlOnOri;applySensorCam=rlApplySensorCam;
   topoMoon=function(enu){if(RL.moDistJD!==S.jd){RL.moDist=moonVecOfDate(S.jd).dist;RL.moDistJD=S.jd}return rlTopoMoon(enu,RL.moDist)};
   const mwv=mwVisibility;mwVisibility=d=>mwv(d)*(1-0.85*RL.moonGlow);
@@ -683,7 +685,10 @@ function rlFocShow(o){
 }
 function rlFocHide(){if(!FOC.shownKey)return;FOC.shownKey=null;if(FOC.el){FOC.el.style.opacity='0';FOC.el.style.transform='translateY(12px)';setTimeout(()=>{if(!FOC.shownKey)FOC.el.style.display='none'},260)}}
 function RLfocus(o,aiming){
-  if(!S.layers.autoFocus||!aiming||SC.open){rlFocHide();FOC.key=null;return}
+  const busy=$('info').style.display==='block'||[...document.querySelectorAll('.panel')].some(p=>p.style.display==='block');
+  if(busy)$('scopeBtn').style.display='none';
+  if(!S.layers.autoFocus||!aiming||SC.open||busy){rlFocHide();FOC.key=null;return}
+  if(o&&o.enu){const a=v2altaz(o.enu);if(a.alt<RLhz(a.az)-0.3)o=null} // bajo el horizonte o detrás de las sierras: no
   const k=rlFocKey(o),now=performance.now();
   if(FOC.dismissed&&k!==FOC.dismissed)FOC.dismissed=null;
   if(k!==FOC.key){FOC.key=k;FOC.since=now}
@@ -722,4 +727,80 @@ function rlFocDraw(){ // vista ampliada con efecto de acercamiento
     const g=c.createRadialGradient(cx,cy,0,cx,cy,10*z);g.addColorStop(0,'#eef');g.addColorStop(1,'rgba(200,220,255,0)');c.fillStyle=g;c.beginPath();c.arc(cx,cy,10*z,0,7);c.fill();
   }
   c.restore();c.strokeStyle='rgba(255,204,85,.7)';c.lineWidth=2;c.beginPath();c.arc(cx,cy,55,0,7);c.stroke();
+}
+
+// ---------- 12. Brújula precisa: declinación magnética (Modelo Magnético Mundial WMM2025, NOAA/BGS) ----------
+const WMM={epoch:2025.0,c:[[1,0,-29351.8,0.0,12.0,0.0],[1,1,-1410.8,4545.4,9.7,-21.5],[2,0,-2556.6,0.0,-11.6,0.0],[2,1,2951.1,-3133.6,-5.2,-27.7],[2,2,1649.3,-815.1,-8.0,-12.1],[3,0,1361.0,0.0,-1.3,0.0],[3,1,-2404.1,-56.6,-4.2,4.0],[3,2,1243.8,237.5,0.4,-0.3],[3,3,453.6,-549.5,-15.6,-4.1],[4,0,895.0,0.0,-1.6,0.0],[4,1,799.5,278.6,-2.4,-1.1],[4,2,55.7,-133.9,-6.0,4.1],[4,3,-281.1,212.0,5.6,1.6],[4,4,12.1,-375.6,-7.0,-4.4],[5,0,-233.2,0.0,0.6,0.0],[5,1,368.9,45.4,1.4,-0.5],[5,2,187.2,220.2,0.0,2.2],[5,3,-138.7,-122.9,0.6,0.4],[5,4,-142.0,43.0,2.2,1.7],[5,5,20.9,106.1,0.9,1.9],[6,0,64.4,0.0,-0.2,0.0],[6,1,63.8,-18.4,-0.4,0.3],[6,2,76.9,16.8,0.9,-1.6],[6,3,-115.7,48.8,1.2,-0.4],[6,4,-40.9,-59.8,-0.9,0.9],[6,5,14.9,10.9,0.3,0.7],[6,6,-60.7,72.7,0.9,0.9],[7,0,79.5,0.0,-0.0,0.0],[7,1,-77.0,-48.9,-0.1,0.6],[7,2,-8.8,-14.4,-0.1,0.5],[7,3,59.3,-1.0,0.5,-0.8],[7,4,15.8,23.4,-0.1,0.0],[7,5,2.5,-7.4,-0.8,-1.0],[7,6,-11.1,-25.1,-0.8,0.6],[7,7,14.2,-2.3,0.8,-0.2],[8,0,23.2,0.0,-0.1,0.0],[8,1,10.8,7.1,0.2,-0.2],[8,2,-17.5,-12.6,0.0,0.5],[8,3,2.0,11.4,0.5,-0.4],[8,4,-21.7,-9.7,-0.1,0.4],[8,5,16.9,12.7,0.3,-0.5],[8,6,15.0,0.7,0.2,-0.6],[8,7,-16.8,-5.2,-0.0,0.3],[8,8,0.9,3.9,0.2,0.2],[9,0,4.6,0.0,-0.0,0.0],[9,1,7.8,-24.8,-0.1,-0.3],[9,2,3.0,12.2,0.1,0.3],[9,3,-0.2,8.3,0.3,-0.3],[9,4,-2.5,-3.3,-0.3,0.3],[9,5,-13.1,-5.2,0.0,0.2],[9,6,2.4,7.2,0.3,-0.1],[9,7,8.6,-0.6,-0.1,-0.2],[9,8,-8.7,0.8,0.1,0.4],[9,9,-12.9,10.0,-0.1,0.1],[10,0,-1.3,0.0,0.1,0.0],[10,1,-6.4,3.3,0.0,0.0],[10,2,0.2,0.0,0.1,-0.0],[10,3,2.0,2.4,0.1,-0.2],[10,4,-1.0,5.3,-0.0,0.1],[10,5,-0.6,-9.1,-0.3,-0.1],[10,6,-0.9,0.4,0.0,0.1],[10,7,1.5,-4.2,-0.1,0.0],[10,8,0.9,-3.8,-0.1,-0.1],[10,9,-2.7,0.9,-0.0,0.2],[10,10,-3.9,-9.1,-0.0,-0.0],[11,0,2.9,0.0,0.0,0.0],[11,1,-1.5,0.0,-0.0,-0.0],[11,2,-2.5,2.9,0.0,0.1],[11,3,2.4,-0.6,0.0,-0.0],[11,4,-0.6,0.2,0.0,0.1],[11,5,-0.1,0.5,-0.1,-0.0],[11,6,-0.6,-0.3,0.0,-0.0],[11,7,-0.1,-1.2,-0.0,0.1],[11,8,1.1,-1.7,-0.1,-0.0],[11,9,-1.0,-2.9,-0.1,0.0],[11,10,-0.2,-1.8,-0.1,0.0],[11,11,2.6,-2.3,-0.1,0.0],[12,0,-2.0,0.0,0.0,0.0],[12,1,-0.2,-1.3,0.0,-0.0],[12,2,0.3,0.7,-0.0,0.0],[12,3,1.2,1.0,-0.0,-0.1],[12,4,-1.3,-1.4,-0.0,0.1],[12,5,0.6,-0.0,-0.0,-0.0],[12,6,0.6,0.6,0.1,-0.0],[12,7,0.5,-0.1,-0.0,-0.0],[12,8,-0.1,0.8,0.0,0.0],[12,9,-0.4,0.1,0.0,-0.0],[12,10,-0.2,-1.0,-0.1,-0.0],[12,11,-1.3,0.1,-0.0,0.0],[12,12,-0.7,0.2,-0.1,-0.1]]};
+function wmmDecl(glat,glon,altKm,year){ // grados; + = el norte magnético está al este del geográfico
+  const N=12,a=6378.137,b=6356.7523142,re=6371.2,a2=a*a,b2=b*b,c2=a2-b2,a4=a2*a2,b4=b2*b2,c4=a4-b4;
+  const dt=year-WMM.epoch,rlat=glat*D2R,rlon=glon*D2R,srlon=Math.sin(rlon),srlat=Math.sin(rlat),crlon=Math.cos(rlon),crlat=Math.cos(rlat);
+  const srlat2=srlat*srlat,crlat2=crlat*crlat,q=Math.sqrt(a2-c2*srlat2),q1=altKm*q,q2=((q1+a2)/(q1+b2))**2;
+  const ct=srlat/Math.sqrt(q2*crlat2+srlat2),st=Math.sqrt(1-ct*ct),r2=altKm*altKm+2*q1+(a4-c4*srlat2)/(q*q),r=Math.sqrt(r2);
+  const d=Math.sqrt(a2*crlat2+b2*srlat2),ca=(altKm+d)/r,sa=c2*crlat*srlat/(r*d);
+  const P=[],dP=[],sn=[],cn=[];for(let n=0;n<=N;n++){P.push(new Array(N+1).fill(0));dP.push(new Array(N+1).fill(0))}
+  // Legendre semi-normalizados de Schmidt
+  P[0][0]=1;dP[0][0]=0;
+  for(let n=1;n<=N;n++)for(let m=0;m<=n;m++){
+    if(n===m){P[n][m]=st*P[n-1][m-1];dP[n][m]=st*dP[n-1][m-1]+ct*P[n-1][m-1]}
+    else if(n===1&&m===0){P[n][m]=ct*P[n-1][m];dP[n][m]=ct*dP[n-1][m]-st*P[n-1][m]}
+    else{const k=((n-1)*(n-1)-m*m)/((2*n-1)*(2*n-3));
+      if(m>n-2){P[n][m]=ct*P[n-1][m];dP[n][m]=ct*dP[n-1][m]-st*P[n-1][m]}
+      else{P[n][m]=ct*P[n-1][m]-k*P[n-2][m];dP[n][m]=ct*dP[n-1][m]-st*P[n-1][m]-k*dP[n-2][m]}}}
+  // normalización de Schmidt
+  const S2=[];for(let n=0;n<=N;n++)S2.push(new Array(N+1).fill(0));S2[0][0]=1;
+  for(let n=1;n<=N;n++){S2[n][0]=S2[n-1][0]*(2*n-1)/n;for(let m=1;m<=n;m++)S2[n][m]=S2[n][m-1]*Math.sqrt((n-m+1)*(m===1?2:1)/(n+m))}
+  for(let m=0;m<=N;m++){sn[m]=Math.sin(m*rlon);cn[m]=Math.cos(m*rlon)}
+  let br=0,bt=0,bp=0,bpp=0;const ar=re/r;let arn=ar*ar;
+  for(let n=1;n<=N;n++){arn*=ar;
+    for(let m=0;m<=n;m++){const row=WMM.c[(n*(n+1))/2-1+m];
+      const g=(row[2]+dt*row[4])*S2[n][m],h=(row[3]+dt*row[5])*S2[n][m];
+      const t=g*cn[m]+h*sn[m];
+      br+=arn*(n+1)*t*P[n][m];bt-=arn*t*dP[n][m];
+      if(st===0)continue;bp+=arn*m*(g*sn[m]-h*cn[m])*P[n][m]/st}}
+  const bx=-bt*ca-br*sa,by=bp;
+  return Math.atan2(by,bx)*R2D;
+}
+// ---------- Brújula: corrección automática, precisión e indicador ----------
+const CMP={decl:0,key:'',acc:null,var:0,lastWarn:0,badSince:0,el:null,mode:'?'};
+function rlDeclUpdate(){
+  const y=2000+(S.jd-2451545)/365.25,k=S.lat.toFixed(2)+','+S.lon.toFixed(2)+','+y.toFixed(1);if(k===CMP.key)return;CMP.key=k;
+  const yy=clamp(y,2025,2030);CMP.decl=wmmDecl(S.lat,S.lon,((TERR&&TERR.h0)||0)/1000,yy);
+}
+function rlCompassBuild(){
+  const d=document.createElement('div');d.id='compassW';
+  d.style.cssText='position:fixed;right:10px;top:calc(50% - 150px);width:62px;z-index:5;display:none;text-align:center;cursor:pointer;font:600 11px system-ui;color:#e8ecff';
+  d.innerHTML='<svg viewBox="-32 -32 64 64" width="62" height="62" style="display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))"><circle r="30" fill="rgba(10,14,32,.85)" stroke="rgba(255,204,85,.6)" stroke-width="1.5"/><g id="cmpRose"><path d="M0,-25 L5,0 L0,4 L-5,0Z" fill="#ff5a5a"/><path d="M0,25 L5,0 L0,-4 L-5,0Z" fill="#dfe6ff"/><text y="-14" text-anchor="middle" font-size="8" fill="#fff" font-weight="700" transform="translate(0,-4)">N</text><text x="17" y="3" text-anchor="middle" font-size="7" fill="#aab3d6">E</text><text x="-17" y="3" text-anchor="middle" font-size="7" fill="#aab3d6">O</text><text y="24" text-anchor="middle" font-size="7" fill="#aab3d6">S</text></g><path d="M0,-31 L3,-26 L-3,-26Z" fill="#ffcc55"/><circle id="cmpDot" cx="22" cy="-22" r="4" fill="#5dff9a" stroke="#0a0e20"/></svg><div id="cmpTxt" style="margin-top:2px;text-shadow:0 1px 3px #000"></div>';
+  document.body.appendChild(d);CMP.el=d;d.onclick=rlCompassPanel;
+}
+function rlAccStatus(){
+  if(CMP.mode==='rel')return{c:'#ff5a5a',t:'sin brújula',n:'Tu celular no informa el norte magnético: solo detecta los giros. Calibrá con una estrella.'};
+  const a=CMP.acc;if(a==null)return{c:'#aab3d6',t:'midiendo…',n:'Todavía estoy midiendo la precisión.'};
+  if(a<6)return{c:'#5dff9a',t:'buena',n:`Precisión estimada: ±${Math.max(1,Math.round(a))}°.`};
+  if(a<15)return{c:'#ffcc55',t:'regular',n:`Precisión estimada: ±${Math.round(a)}°. Mové el celular dibujando un 8 en el aire para mejorarla.`};
+  return{c:'#ff5a5a',t:'mala',n:`Precisión estimada: ±${Math.round(a)}°. Puede haber metal o imanes cerca (funda con imán, rejas, auto). Alejate y dibujá un 8 en el aire.`};
+}
+function RLcompassTick(){
+  if(!CMP.el)rlCompassBuild();rlDeclUpdate();
+  if(!S.sensor){CMP.el.style.display='none';return}
+  CMP.el.style.display='block';
+  const h=norm360(v2altaz(camF).az);
+  $('cmpRose').setAttribute('transform',`rotate(${(-h).toFixed(1)})`);
+  const st=rlAccStatus();$('cmpDot').setAttribute('fill',st.c);
+  const txt=`${Math.round(h)}° ${dirName(h)}`;if($('cmpTxt').textContent!==txt)$('cmpTxt').textContent=txt;
+  // aviso automático si la brújula anda mal un rato
+  const now=performance.now();
+  if(CMP.acc!=null&&CMP.acc>=15){if(!CMP.badSince)CMP.badSince=now;if(now-CMP.badSince>4000&&now-CMP.lastWarn>120000){CMP.lastWarn=now;toast('🧭 La brújula está imprecisa. Mové el celular dibujando un 8 en el aire unos segundos, y alejate de metales o imanes.',6000)}}
+  else CMP.badSince=0;
+}
+function rlCompassPanel(){
+  const st=rlAccStatus(),D=CMP.decl,h=norm360(v2altaz(camF).az);
+  const html=`<b>🧭 Brújula</b><br>Apuntás a <b>${Math.round(h)}° (${dirName(h)})</b> del norte geográfico.<br><br>
+  <b>Declinación magnética:</b> en tu ubicación el norte de la brújula está <b>${Math.abs(D).toFixed(1).replace('.',',')}° al ${D<0?'oeste':'este'}</b> del norte verdadero. La app lo corrige sola con el Modelo Magnético Mundial 2025.<br><br>
+  <b>Estado:</b> <span style="color:${st.c}">● ${st.t}</span><br>${st.n}
+  ${S.azOffset?`<br><br>Además tenés una corrección manual de ${(((S.azOffset+540)%360)-180).toFixed(1).replace('.',',')}°.`:''}
+  <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="pbtn acc" id="cmpCal">🎯 Calibrar con una estrella</button>${S.azOffset?'<button class="tbtn" id="cmpReset">Quitar corrección manual</button>':''}</div>
+  <p style="font-size:12px;color:var(--dim);margin-top:8px">Para que sea más precisa: sacá la funda si tiene imán, alejate de autos y rejas, y mové el celular dibujando un 8 en el aire.</p>`;
+  $('infoBody').innerHTML=html;$('info').style.display='block';
+  $('cmpCal').onclick=()=>{$('info').style.display='none';startCalib()};
+  if($('cmpReset'))$('cmpReset').onclick=()=>{S.azOffset=0;LS.set('azOff',0);$('info').style.display='none';toast('Listo: se quitó la corrección manual',2500)};
 }
