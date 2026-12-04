@@ -9,6 +9,7 @@
     />
     <meta name="author" content="Enrique Alegre" />
     <title>TP Final Módulo 2 | Enrique Alegre</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./css/styles.css" />
   </head>
   <body>
@@ -18,9 +19,8 @@
         <a href="#inicio" class="logo">JS<span>Apps</span></a>
         <nav class="navegacion" aria-label="Menú principal">
           <ul class="navegacion__lista">
-            <li><a class="navegacion__enlace" href="#calculadora">Calculadora</a></li>
             <li><a class="navegacion__enlace" href="#tareas">Lista de tareas</a></li>
-            <li><a class="navegacion__enlace" href="#galeria">Galería</a></li>
+            <li><a class="navegacion__enlace" href="#tienda">Tienda</a></li>
           </ul>
         </nav>
       </div>
@@ -32,58 +32,15 @@
         <div class="contenedor">
           <h1>Trabajo Final - Módulo 2</h1>
           <p class="hero__subtitulo">
-            Introducción a JavaScript: una aplicación web con tres funcionalidades
+            Introducción a JavaScript: una aplicación web con dos funcionalidades
             hechas con manipulación del DOM y eventos.
           </p>
           <p class="hero__autor">Diplomatura Full Stack · WEB0426 · Alumno: Enrique Alegre</p>
         </div>
       </section>
 
-      <!-- SECCIÓN 1: CALCULADORA -->
-      <section id="calculadora" class="seccion">
-        <div class="contenedor">
-          <h2 class="seccion__titulo">Calculadora básica</h2>
-          <p class="seccion__descripcion">
-            Suma, resta, multiplicación y división. También se puede usar con el teclado.
-          </p>
-
-          <article class="calculadora" aria-label="Calculadora">
-            <div class="calculadora__pantalla">
-              <p id="operacionAnterior" class="calculadora__anterior"></p>
-              <p id="pantalla" class="calculadora__actual">0</p>
-            </div>
-
-            <div class="calculadora__teclado">
-              <button class="tecla tecla--funcion" data-accion="limpiar">C</button>
-              <button class="tecla tecla--funcion" data-accion="borrar">⌫</button>
-              <button class="tecla tecla--funcion" data-accion="signo">±</button>
-              <button class="tecla tecla--operador" data-operador="/">÷</button>
-
-              <button class="tecla" data-numero="7">7</button>
-              <button class="tecla" data-numero="8">8</button>
-              <button class="tecla" data-numero="9">9</button>
-              <button class="tecla tecla--operador" data-operador="*">×</button>
-
-              <button class="tecla" data-numero="4">4</button>
-              <button class="tecla" data-numero="5">5</button>
-              <button class="tecla" data-numero="6">6</button>
-              <button class="tecla tecla--operador" data-operador="-">−</button>
-
-              <button class="tecla" data-numero="1">1</button>
-              <button class="tecla" data-numero="2">2</button>
-              <button class="tecla" data-numero="3">3</button>
-              <button class="tecla tecla--operador" data-operador="+">+</button>
-
-              <button class="tecla tecla--doble" data-numero="0">0</button>
-              <button class="tecla" data-numero=".">.</button>
-              <button class="tecla tecla--igual" data-accion="calcular">=</button>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <!-- SECCIÓN 2: LISTA DE TAREAS -->
-      <section id="tareas" class="seccion seccion--alterna">
+      <!-- SECCIÓN 1: LISTA DE TAREAS -->
+      <section id="tareas" class="seccion">
         <div class="contenedor">
           <h2 class="seccion__titulo">Lista de tareas</h2>
           <p class="seccion__descripcion">
@@ -145,24 +102,49 @@
         </div>
       </section>
 
-      <!-- SECCIÓN 3: GALERÍA DE IMÁGENES -->
-      <section id="galeria" class="seccion">
+      <!-- SECCIÓN 2: TIENDA CON CARRITO -->
+      <section id="tienda" class="seccion seccion--alterna">
         <div class="contenedor">
-          <h2 class="seccion__titulo">Galería de imágenes</h2>
+          <h2 class="seccion__titulo">Tienda de electrónica</h2>
           <p class="seccion__descripcion">
-            Hacé clic en una miniatura para verla en tamaño completo.
+            Elegí productos, agregalos al carrito y mirá el total en pesos. La compra es simulada.
           </p>
 
-          <article class="galeria">
-            <figure class="galeria__principal">
-              <button id="btnAnterior" class="galeria__flecha galeria__flecha--izq" aria-label="Imagen anterior">‹</button>
-              <img id="imagenPrincipal" src="./img/amanecer-sierras.svg" alt="Amanecer en las sierras" />
-              <button id="btnSiguiente" class="galeria__flecha galeria__flecha--der" aria-label="Imagen siguiente">›</button>
-              <figcaption id="tituloImagen" class="galeria__titulo">Amanecer en las sierras</figcaption>
-            </figure>
+          <div class="tienda">
+            <div class="tienda__catalogo">
+              <div class="tienda__herramientas">
+                <label for="buscarProducto" class="oculto">Buscar producto</label>
+                <input
+                  id="buscarProducto"
+                  name="busqueda"
+                  class="tareas__input tienda__buscador"
+                  type="search"
+                  placeholder="Buscar producto..."
+                  autocomplete="off"
+                />
+                <!-- Los botones de categoría se crean con JavaScript -->
+                <div id="filtrosTienda" class="tienda__filtros"></div>
+              </div>
 
-            <div id="miniaturas" class="galeria__miniaturas"></div>
-          </article>
+              <p id="estadoTienda" class="tienda__estado">Cargando productos...</p>
+
+              <!-- Contenedor donde JavaScript inserta las tarjetas de productos -->
+              <div id="productos" class="tienda__productos"></div>
+            </div>
+
+            <aside class="carrito" aria-label="Carrito de compras">
+              <h3 class="carrito__titulo">
+                🛒 Carrito <span id="cantidadCarrito" class="carrito__cantidad">0</span>
+              </h3>
+              <ul id="listaCarrito" class="carrito__lista"></ul>
+              <p class="carrito__total">Total: <strong id="totalCarrito">$ 0,00</strong></p>
+              <div class="carrito__acciones">
+                <button id="btnFinalizarCompra" type="button" class="boton">Finalizar compra</button>
+                <button id="btnVaciarCarrito" type="button" class="boton boton--secundario">Vaciar carrito</button>
+              </div>
+              <p id="mensajeTienda" class="tienda__mensaje" aria-live="polite"></p>
+            </aside>
+          </div>
         </div>
       </section>
     </main>
@@ -171,11 +153,7 @@
       <p>Enrique Alegre · Diplomatura Full Stack · Ícaro · 2026</p>
     </footer>
 
-    <!-- Un archivo JS por funcionalidad (cada uno con su responsabilidad) -->
-    <script src="./js/navegacion.js"></script>
-    <script src="./js/calculadora.js"></script>
-    <script src="./js/galeria.js"></script>
-    <!-- Punto de entrada con módulos de ES6 (import / export) -->
+    <!-- Único punto de entrada: módulos de ES6 (import / export) -->
     <script type="module" src="./js/app.js"></script>
   </body>
 </html>

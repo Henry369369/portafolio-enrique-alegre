@@ -38,7 +38,7 @@ export class TareasUI {
     this.lista = document.getElementById("listaTareas");
     this.contador = document.getElementById("contadorTareas");
     this.btnLimpiar = document.getElementById("btnLimpiarCompletadas");
-    this.botonesFiltro = document.querySelectorAll(".filtro");
+    this.botonesFiltro = document.querySelectorAll(".tareas__filtros .filtro");
   }
 
   /**

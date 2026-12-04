@@ -3,16 +3,17 @@
 // Resalta el enlace de la sección elegida
 // =========================================================
 
-const enlacesNavegacion = document.querySelectorAll(".navegacion__enlace");
-
 /**
- * @description Marca como activo el enlace en el que se hizo clic
- * @param {Event} event
+ * @description Marca como activo el enlace en el que se hace clic
  * @returns {void}
  */
-function marcarEnlaceActivo(event) {
-  enlacesNavegacion.forEach((enlace) => enlace.classList.remove("navegacion__enlace--activo"));
-  event.target.classList.add("navegacion__enlace--activo");
-}
+export function iniciarNavegacion() {
+  const enlaces = document.querySelectorAll(".navegacion__enlace");
 
-enlacesNavegacion.forEach((enlace) => enlace.addEventListener("click", marcarEnlaceActivo));
+  enlaces.forEach((enlace) =>
+    enlace.addEventListener("click", (event) => {
+      enlaces.forEach((e) => e.classList.remove("navegacion__enlace--activo"));
+      event.target.classList.add("navegacion__enlace--activo");
+    })
+  );
+}
