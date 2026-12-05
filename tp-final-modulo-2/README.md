@@ -1,95 +1,119 @@
-# Trabajo Final - Módulo 2: Introducción a JavaScript
+# Trabajo Final — Módulo 2: Introducción a JavaScript
 
-**Diplomatura Full Stack · Ícaro · Curso WEB0426**
-**Alumno:** Enrique Alegre
-**Profesor:** Fernando Agustín Moyano
+**Diplomatura en Desarrollo Web Full Stack · Ícaro · Comisión WEB0426**
+**Alumno:** Enrique Alegre, Analista en Sistemas
+**Docente:** Prof. Fernando Agustín Moyano
 
-**Ver funcionando:** https://henry369369.github.io/portafolio-enrique-alegre/tp-final-modulo-2/
+**Despliegue (GitHub Pages):** https://henry369369.github.io/portafolio-enrique-alegre/tp-final-modulo-2/
 
-Aplicación web con **dos funcionalidades** hechas con manipulación del DOM, eventos, funciones, arreglos de objetos y clases:
+---
 
-1. **Lista de tareas (CRUD completo):** crear, ver, editar y eliminar tareas con nombre, prioridad y fecha de vencimiento.
-2. **Tienda de electrónica con carrito:** catálogo generado desde un arreglo de objetos, filtros por categoría, buscador, carrito con cantidades y total en pesos.
+## 1. Descripción general
 
-## Cómo abrirla
+Aplicación web *client-side* desarrollada en HTML5, CSS3 y JavaScript (ES6+), sin frameworks ni dependencias externas. Implementa dos módulos funcionales independientes:
 
-El proyecto usa **módulos de JavaScript** (`import` / `export`), así que **no funciona abriendo `index.html` con doble clic** (el navegador bloquea los módulos con `file://`). Se puede ver de dos formas:
+1. **Gestor de tareas:** CRUD completo sobre la entidad `Tarea`, con los atributos prioridad y fecha de vencimiento, filtrado, ordenamiento y edición en línea.
+2. **Tienda con carrito de compras:** catálogo renderizado dinámicamente desde una colección de objetos, con filtrado por categoría, búsqueda incremental, control de stock y cálculo del importe total en pesos argentinos (ARS).
 
-- Con la extensión **Live Server** de VS Code (clic derecho en `index.html` → *Open with Live Server*).
-- Desde el link de **GitHub Pages** de arriba.
+El objetivo del trabajo es aplicar la manipulación del DOM y el manejo de eventos sobre una arquitectura modular, con separación de responsabilidades entre datos, lógica de negocio y presentación.
 
-## Estructura del proyecto
+## 2. Requisitos de ejecución
+
+El proyecto usa **módulos ECMAScript** (`<script type="module">`, `import` / `export`). Por la política de seguridad de los navegadores (CORS), los módulos no se cargan con el protocolo `file://`, así que la aplicación **debe servirse por HTTP**:
+
+- **Entorno de desarrollo:** extensión *Live Server* de Visual Studio Code (clic derecho sobre `index.html` → *Open with Live Server*).
+- **Producción:** el despliegue de GitHub Pages indicado arriba.
+
+No requiere instalación, compilación ni gestor de paquetes.
+
+## 3. Arquitectura
+
+Cada módulo funcional se organiza en **tres capas**, siguiendo el esquema que se trabajó en clase con la aplicación de tareas de referencia (clases 21 y 23):
+
+| Capa | Responsabilidad | Tareas | Tienda |
+| --- | --- | --- | --- |
+| **Modelo** | Representa la entidad y su comportamiento propio | `Tarea` | `Producto` |
+| **Gestor** (*manager*) | Lógica de negocio sobre la colección. No accede al DOM | `GestorTareas` | `Carrito` |
+| **Interfaz** (*UI*) | Captura de entradas, manejo de eventos y renderizado. No contiene reglas de negocio | `TareasUI` | `TiendaUI` |
+
+**Decisiones de diseño:**
+
+- **Inyección de dependencias:** cada clase de interfaz recibe su gestor como parámetro del constructor (`new TareasUI(gestorTareas)`). Así se reduce el acoplamiento entre capas y cada componente puede probarse o reemplazarse por separado.
+- **Fuente única de verdad:** el estado vive en arreglos de objetos (`gestor.tareas`, `tienda.productos`, `carrito.items`). La vista nunca se modifica de forma parcial: después de cada operación se vacía el contenedor y se vuelve a renderizar a partir del estado. Esto garantiza que lo que se ve coincida siempre con los datos.
+- **Punto de entrada único:** `app.js` instancia y conecta los componentes. El HTML referencia un solo script.
+- **Delegación de eventos:** en lugar de asignar un *listener* a cada elemento generado, se registra uno solo en el contenedor padre y se identifica la acción mediante `event.target.closest()` y atributos `data-*`. Así se evita volver a registrar *listeners* en cada renderizado.
+
+## 4. Estructura del proyecto
 
 ```
 tp-final-modulo-2/
-├── index.html               → estructura semántica, navegación y contenedores
+├── index.html                 Estructura semántica, navegación y contenedores de renderizado
 ├── css/
-│   └── styles.css           → estilos, hover, cursor pointer y diseño responsive
-├── img/                     → imágenes de los productos (SVG propios)
+│   └── styles.css             Variables CSS, Flexbox/Grid, estados interactivos y media queries
+├── img/                       Recursos gráficos del catálogo (SVG)
 ├── js/
-│   ├── app.js               → punto de entrada: importa y conecta los módulos
-│   ├── navegacion.js        → resalta la sección elegida en el menú
+│   ├── app.js                 Punto de entrada: composición e inicialización de componentes
+│   ├── navegacion.js          Estado activo del menú de navegación
 │   ├── tareas/
-│   │   ├── Tarea.js         → modelo (clase Tarea)
-│   │   ├── GestorTareas.js  → manager: trabaja con el arreglo de tareas (CRUD)
-│   │   └── TareasUI.js      → interfaz: DOM, eventos y creación de elementos
+│   │   ├── Tarea.js           Modelo: atributos, cambio de estado, vencimiento, formato de fecha
+│   │   ├── GestorTareas.js    Gestor: operaciones CRUD, filtrado y ordenamiento
+│   │   └── TareasUI.js        Interfaz: formulario, edición, renderizado y eventos
 │   └── tienda/
-│       ├── Producto.js      → modelo (clase Producto) y formato de pesos
-│       ├── productos.js     → datos: arreglo de objetos y carga asíncrona (promesa)
-│       ├── Carrito.js       → manager: trabaja con el arreglo del carrito
-│       └── TiendaUI.js      → interfaz: tarjetas, filtros, buscador y carrito
+│       ├── Producto.js        Modelo y utilidad de formato de moneda (Intl.NumberFormat)
+│       ├── productos.js       Datos del catálogo y simulación de carga asíncrona (Promise)
+│       ├── Carrito.js         Gestor: ítems, cantidades, validación de stock y totales
+│       └── TiendaUI.js        Interfaz: catálogo, filtros, búsqueda y carrito
 └── README.md
 ```
 
-Las dos funcionalidades siguen la misma organización que el ejemplo de la app de tareas de las clases 21 y 23:
+## 5. Funcionalidades
 
-- **Modelo** (`Tarea`, `Producto`): la entidad principal.
-- **Manager** (`GestorTareas`, `Carrito`): solo trabaja con los datos; no toca el DOM.
-- **Interfaz** (`TareasUI`, `TiendaUI`): solo trabaja con el DOM. Recibe el manager por parámetro en el constructor (**inyección de dependencias**), así el código no queda acoplado.
+### 5.1 Gestor de tareas
 
-## Cómo se cumple cada criterio
+| Operación CRUD | Método | Detalle |
+| --- | --- | --- |
+| **Create** | `GestorTareas.agregar()` | Instancia un objeto `Tarea` con un identificador autoincremental y lo agrega a la colección |
+| **Read** | `buscarPorId()`, `obtenerFiltradas()`, `obtenerPendientes()` | Búsqueda con `find`, filtrado con `filter` y ordenamiento por vencimiento con `sort` sobre una copia del arreglo (*spread*), sin modificar el original |
+| **Update** | `editar()`, `alternarCompletada()` | Modificación de los atributos y cambio de estado pendiente/completada |
+| **Delete** | `eliminar()`, `eliminarCompletadas()` | Eliminación con `filter`, que devuelve un arreglo nuevo |
 
-| Criterio | Dónde y cómo |
+- **Captura de datos:** con la API `FormData`, a partir del atributo `name` de cada control (`input text`, `select` y `input date`).
+- **Validación:** se hace del lado del cliente en JavaScript. El nombre no puede estar vacío ni ser solo numérico, la prioridad debe pertenecer al dominio permitido (`alta`, `media` o `baja`) y la fecha es obligatoria. El formulario usa `novalidate` para mostrar mensajes propios en lugar de la validación nativa del navegador.
+- **Edición:** el formulario funciona en dos modos, alta y edición. En modo edición se precargan los valores de la tarea, cambia el texto del botón a "Guardar cambios" y se habilita la opción de cancelar. El modo activo se guarda en la propiedad `tareaEditando`.
+- **Vencimiento:** las fechas se comparan como cadenas ISO 8601 (`AAAA-MM-DD`), que se ordenan correctamente en forma lexicográfica. La fecha actual se calcula en hora local para evitar el desfase de zona horaria de `toISOString()`.
+- **Indicadores:** contador de tareas pendientes, etiqueta de prioridad con código de color, marca de tarea vencida y filtros (todas, pendientes y completadas).
+
+### 5.2 Tienda con carrito de compras
+
+- **Carga asíncrona:** `obtenerProductos()` devuelve una `Promise` que simula la latencia de una petición a un servidor con `setTimeout`. Se consume con `async` / `await` dentro de un bloque `try` / `catch`, y mientras dura la carga se muestra un estado de "Cargando productos...". Los datos se transforman en instancias de `Producto` con `map`.
+- **Renderizado del catálogo:** las tarjetas se generan iterando la colección con `forEach` y `document.createElement`.
+- **Filtros dinámicos:** las categorías se obtienen de los propios datos, eliminando duplicados con `new Set()`, y se combinan con una búsqueda incremental que reacciona al evento `input`.
+- **Carrito:** cada ítem se guarda con la estructura `{ producto, cantidad }`. Permite incrementar, decrementar y eliminar ítems, y vaciar el carrito. La cantidad total y el importe se calculan con `reduce`.
+- **Reglas de negocio:** no se puede agregar al carrito más unidades que el stock disponible, y los productos sin stock quedan deshabilitados. Al finalizar la compra (simulada) se descuenta el stock y se vacía el carrito.
+- **Formato monetario:** `Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" })`.
+
+## 6. Cumplimiento de los criterios de evaluación
+
+| Criterio | Implementación |
 | --- | --- |
-| **Estructura HTML** | Etiquetas semánticas (`header`, `nav`, `main`, `section`, `article`, `aside`, `footer`, `form`, `label`). Contenedores vacíos (`#listaTareas`, `#productos`, `#listaCarrito`) donde JavaScript inserta los elementos. |
-| **CSS** | Variables, Flexbox y Grid. `:hover` y `cursor: pointer` en todos los botones, transiciones, etiquetas de colores por prioridad y diseño adaptable al celular. |
-| **Funciones** | Una función o método por responsabilidad, documentados con **JSDoc**. Funciones flecha, *template strings* y desestructuración. |
-| **Arreglos y objetos** | `tareas`, `productos` e `items` del carrito son arreglos de objetos ("fuente de la verdad"). Se usan `push`, `find`, `filter`, `map`, `forEach`, `some`, `sort` y `reduce`. |
-| **Clases y módulos** | `Tarea`, `GestorTareas`, `TareasUI`, `Producto`, `Carrito` y `TiendaUI`, con `import` / `export`. |
-| **Manipulación del DOM** | `getElementById`, `querySelectorAll`, `closest`, `createElement`, `append` / `appendChild`, `textContent` (en lugar de `innerHTML`, para evitar XSS), `setAttribute`, `classList` y `dataset`. |
-| **Eventos** | `addEventListener` con `submit`, `click` e `input`. Uso de `event.target`, `preventDefault()` y **delegación de eventos** (un solo listener para toda la lista o el catálogo). |
-| **Formularios** | `FormData` con el atributo `name` de cada campo, `required` en los campos y validación propia en JavaScript (el formulario usa `novalidate` para mostrar mensajes propios). |
-| **Asincronía** | `obtenerProductos()` devuelve una **promesa** que simula pedir los datos a un servidor; se consume con `async` / `await` y `try` / `catch`, y mientras tanto se muestra "Cargando productos...". |
+| **Estructura HTML** | Marcado semántico (`header`, `nav`, `main`, `section`, `article`, `aside`, `footer`, `form`, `label`) y contenedores vacíos que se completan en tiempo de ejecución. Atributos de accesibilidad (`aria-label`, `aria-live`). |
+| **Estilos CSS** | Propiedades personalizadas (variables CSS), maquetación con Flexbox y CSS Grid, estados `:hover` y `:disabled`, `cursor: pointer` en los elementos interactivos, transiciones y diseño *responsive* con *media queries*. |
+| **Funciones** | Funciones y métodos con una sola responsabilidad, documentados con JSDoc (`@description`, `@param`, `@returns`). Funciones flecha, *template literals*, desestructuración y parámetros por defecto. |
+| **Arreglos y objetos** | Colecciones de objetos como fuente de verdad. Métodos de orden superior: `map`, `filter`, `find`, `forEach`, `some`, `sort` y `reduce`. |
+| **Programación orientada a objetos** | Seis clases con encapsulamiento de datos y comportamiento, organizadas en módulos ES (`import` / `export`). |
+| **Manipulación del DOM** | Selección (`getElementById`, `querySelectorAll`, `closest`), creación (`createElement`), inserción (`append`, `appendChild`), atributos (`setAttribute`, `dataset`) y clases (`classList`). Se usa `textContent` en lugar de `innerHTML` para evitar la inyección de HTML (XSS) con datos que ingresa el usuario. |
+| **Eventos** | `addEventListener` con los eventos `submit`, `click` e `input`; uso del objeto `event` (`target`), `preventDefault()` y delegación de eventos. |
+| **Asincronía** | `Promise`, `async` / `await` y manejo de errores con `try` / `catch`. |
 
-## Detalle de cada funcionalidad
+## 7. Limitaciones y posibles mejoras
 
-### Lista de tareas
+- **Persistencia:** el estado se guarda en memoria y se pierde al recargar la página. Una mejora natural es persistirlo con `localStorage` (serializando con `JSON.stringify` / `JSON.parse`) o con una API REST cuando se trabaje el backend.
+- **Origen de los datos:** el catálogo se simula de forma local. La función `obtenerProductos()` ya es asíncrona, así que podría reemplazarse por una llamada `fetch` a un servicio real sin modificar la capa de interfaz.
+- **Pruebas:** al estar separadas en capas, la lógica de negocio (`GestorTareas`, `Carrito`) puede cubrirse con pruebas unitarias sin necesidad de un navegador.
 
-| CRUD | Método |
-| --- | --- |
-| Create | `GestorTareas.agregar()` |
-| Read | `buscarPorId()`, `obtenerFiltradas()`, `obtenerPendientes()` |
-| Update | `editar()` y `alternarCompletada()` |
-| Delete | `eliminar()` y `eliminarCompletadas()` |
+## 8. Control de versiones
 
-- Cada tarea tiene nombre, prioridad (alta, media o baja, elegida con un `select`) y fecha de vencimiento (`input type="date"`).
-- **Edición:** al tocar ✎, los datos vuelven al formulario y el botón cambia a "Guardar cambios". También se puede cancelar.
-- Las tareas se ordenan por vencimiento. Si una tarea pendiente tiene la fecha vencida, se marca como "Vencida".
-- Filtros (todas, pendientes y completadas), contador de pendientes y botón para borrar las completadas.
-- Validación: el nombre no puede estar vacío ni ser solo un número.
-
-### Tienda con carrito
-
-- Las tarjetas se crean recorriendo el arreglo de productos con `forEach` y `createElement`.
-- Los botones de categoría se generan solos a partir de los productos (`new Set` para no repetir).
-- Buscador que filtra mientras se escribe (evento `input`).
-- Carrito con cantidades (`+`, `−` y quitar), contador de unidades y total en pesos con `Intl.NumberFormat`.
-- Controla el stock: no deja agregar más unidades de las disponibles y muestra "Sin stock".
-- "Finalizar compra" simula la compra, descuenta el stock y vacía el carrito.
-
-## Historial de commits
-
-Un commit por funcionalidad:
+El historial sigue el criterio de **commits atómicos**: un commit por funcionalidad, con mensajes descriptivos.
 
 1. Estructura HTML semántica y estilos base
 2. Resaltado de la barra de navegación
@@ -103,3 +127,4 @@ Un commit por funcionalidad:
 10. Tienda con tarjetas, filtros, búsqueda y carrito
 11. Quitar calculadora y galería, un solo punto de entrada con módulos
 12. Documentación actualizada
+13. Documentación técnica del proyecto
